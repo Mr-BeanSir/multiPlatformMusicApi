@@ -140,6 +140,13 @@ const PLATFORM_VALIDATION_RULES = {
  * 使用 ttlMinutes（分钟）更易于配置，会自动转换为毫秒
  */
 const ROUTE_CACHE_CONFIGS = {
+  // 两个搜索路由共用实现，登录结果不能进入跨用户共享缓存
+  'cloudsearch': {
+    enabled: false
+  },
+  'search': {
+    enabled: false
+  },
   'mv/collection': {
     enabled: true,
     ttlMinutes: 30

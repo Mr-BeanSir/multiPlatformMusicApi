@@ -1,4 +1,4 @@
-//QQ音乐搜索接口，不用登录，limit不要太大，否则会返回空结果！！！
+// QQ音乐搜索接口
 const { default: axios } = require('axios')
 
 module.exports = (query, request) => {
@@ -34,20 +34,31 @@ module.exports = (query, request) => {
     }
   }
 
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1 Edg/131.0.0.0'
+  }
+  if (query.uin && query.qm_keyst) {
+    headers.Cookie = `uin=${encodeURIComponent(query.uin)}; qm_keyst=${encodeURIComponent(query.qm_keyst)}`
+  }
+
   return axios.get('https://u6.y.qq.com/cgi-bin/musicu.fcg', {
     params: { data: JSON.stringify(requestData) },
     timeout: 10000,
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1 Edg/131.0.0.0'
-    }
+    maxRedirects: 0,
+    headers
   }).then(response => {
 
     if (!response.data || response.data.code !== 0) {
       throw new Error(response.data?.message || 'Search failed')
     }
 
-    const searchResult = response.data.req_1?.data?.body || {}
-    const hasMore = response.data.req_1.data.meta?.nextpage > 0
+    const searchResponse = response.data.req_1
+    if (searchResponse?.code !== 0 || !searchResponse.data?.body) {
+      throw new Error(`QQ Music search failed (code: ${searchResponse?.code ?? 'unknown'})`)
+    }
+
+    const { body: searchResult, meta } = searchResponse.data
+    const hasMore = meta?.nextpage > 0
 
     // 根据平台实际映射类型返回结果格式（修复 type=1 传入时的结果类型错配）
     switch (mappedType) {

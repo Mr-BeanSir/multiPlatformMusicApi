@@ -3,6 +3,7 @@
  * 测试HTTP端点的完整流程
  */
 const request = require('supertest')
+const { default: axios } = require('axios')
 const { MultiPlatformServer } = require('../../server')
 const platformFactory = require('../../platforms/PlatformFactory')
 
@@ -47,6 +48,45 @@ describe('API Integration Tests', () => {
   })
 
   describe('搜索接口', () => {
+    test('GET /search 应该转发 QQ 音乐登录 Cookie 并区分上游失败和空结果', async () => {
+      const loginCookie = 'uin=123456; qm_keyst=test-key'
+      const upstream = jest.spyOn(axios, 'get').mockImplementation(async (_url, { headers, params }) => {
+        const { query } = JSON.parse(params.data).req_1.param
+        const loggedIn = headers.Cookie === loginCookie
+        const songs = loggedIn && query === '周杰伦'
+          ? [{ id: 1, mid: 'song-mid', name: '晴天', singer: [], pay: {}, mv: {} }]
+          : []
+
+        return {
+          data: {
+            code: 0,
+            req_1: {
+              code: loggedIn ? 0 : 2001,
+              data: { body: { song: { list: songs } }, meta: { nextpage: 0 } }
+            }
+          }
+        }
+      })
+      const search = (keywords, route = '/search') => request(app).get(route).query({ platform: 'qqmusic', keywords })
+
+      const anonymous = await search('周杰伦').expect(500)
+      expect(anonymous.body.message).toContain('2001')
+
+      const authenticated = await search('周杰伦')
+        .set('Cookie', `${loginCookie}; refresh_token=test-refresh`)
+        .expect(200)
+      expect(authenticated.body.result.songCount).toBe(1)
+      expect(authenticated.body.result.songs[0].name).toBe('晴天')
+
+      await search('周杰伦').expect(500)
+      const empty = await search('无匹配结果').set('Cookie', loginCookie).expect(200)
+      expect(empty.body.result.songs).toEqual([])
+
+      await search('周杰伦', '/cloudsearch').set('Cookie', loginCookie).expect(200)
+      await search('周杰伦', '/cloudsearch').expect(500)
+      expect(upstream).toHaveBeenCalledTimes(6)
+    })
+
     test('GET /search 应该返回搜索结果（网易云）', async () => {
       const response = await request(app)
         .get('/search')
