@@ -34,11 +34,10 @@ module.exports = (query, request) => {
     }
   }
 
-  // 发送POST请求
-  return axios.post('http://u6.y.qq.com/cgi-bin/musicu.fcg', requestData, {
+  return axios.get('https://u6.y.qq.com/cgi-bin/musicu.fcg', {
+    params: { data: JSON.stringify(requestData) },
     timeout: 10000,
     headers: {
-      'Content-Type': 'application/json',
       'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1 Edg/131.0.0.0'
     }
   }).then(response => {
