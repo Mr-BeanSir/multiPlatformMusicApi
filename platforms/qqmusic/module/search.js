@@ -1,9 +1,7 @@
 // QQ音乐搜索接口
 
 module.exports = (query, request) => {
-  
-  //const limit = parseInt(query.limit) || 30
-  const limit = Math.min(parseInt(query.limit) || 30, 30) // 限制最大值为30，避免返回空结果
+  const limit = Math.min(parseInt(query.limit, 10) || 13, 30)
   const offset = parseInt(query.offset) || 0
   const pageNum = Math.floor(offset / limit) + 1
 
@@ -40,8 +38,8 @@ module.exports = (query, request) => {
     headers.Cookie = `uin=${encodeURIComponent(query.uin)}; qm_keyst=${encodeURIComponent(query.qm_keyst)}`
   }
 
-  return request.get('https://u6.y.qq.com/cgi-bin/musicu.fcg', {
-    params: { data: JSON.stringify(requestData) },
+  const data = encodeURIComponent(JSON.stringify(requestData))
+  return request.get(`https://u6.y.qq.com/cgi-bin/musicu.fcg?data=${data}`, {
     timeout: 10000,
     maxRedirects: 0,
     headers

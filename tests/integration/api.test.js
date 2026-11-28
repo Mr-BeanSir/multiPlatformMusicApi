@@ -51,8 +51,10 @@ describe('API Integration Tests', () => {
   describe('搜索接口', () => {
     test('GET /search 应该原样转发 QQ 音乐 Cookie 并区分上游失败和空结果', async () => {
       const loginCookie = 'refresh_token=test%2Brefresh; uin=123456; qm_keyst=test-key; custom=; custom=second'
-      const upstream = jest.spyOn(axios, 'get').mockImplementation(async (_url, { headers, params }) => {
-        const { query } = JSON.parse(params.data).req_1.param
+      const upstream = jest.spyOn(axios, 'get').mockImplementation(async (url, options) => {
+        const { headers } = options
+        const data = new URL(axios.getUri({ url, ...options })).searchParams.get('data')
+        const { query } = JSON.parse(data).req_1.param
         const loggedIn = headers.Cookie === loginCookie
         const songs = loggedIn && query === '周杰伦'
           ? [{ id: 1, mid: 'song-mid', name: '晴天', singer: [], pay: {}, mv: {} }]
@@ -86,6 +88,31 @@ describe('API Integration Tests', () => {
       await search('周杰伦', '/cloudsearch').set('Cookie', loginCookie).expect(200)
       await search('周杰伦', '/cloudsearch').expect(500)
       expect(upstream).toHaveBeenCalledTimes(6)
+    })
+
+    test.each([
+      ['默认分页', {}, 13, 1],
+      ['显式分页', { limit: 50, offset: 60 }, 30, 3]
+    ])('QQ 音乐搜索应编码上游 GET 参数并使用%s', async (_label, pagination, limit, page) => {
+      const keywords = '周杰伦 + & # 100%'
+      const upstream = jest.spyOn(axios, 'get').mockResolvedValue({
+        data: { code: 0, req_1: { code: 0, data: { body: { song: { list: [] } } } } }
+      })
+
+      await request(app).get('/search')
+        .query({ platform: 'qqmusic', keywords, ...pagination })
+        .expect(200)
+
+      expect(upstream).toHaveBeenCalledTimes(1)
+      const [url, options] = upstream.mock.calls[0]
+      const upstreamUrl = new URL(axios.getUri({ url, ...options }))
+      const data = upstreamUrl.searchParams.get('data')
+      expect(upstreamUrl.search).toBe(`?data=${encodeURIComponent(data)}`)
+      expect(JSON.parse(data).req_1.param).toMatchObject({
+        query: keywords,
+        num_per_page: limit,
+        page_num: page
+      })
     })
 
     test('QQ 音乐缓存路由应该将各次请求的 Cookie 原样传给上游', async () => {
