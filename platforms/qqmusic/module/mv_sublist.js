@@ -1,19 +1,18 @@
 // QQ音乐已收藏MV列表，需要认证信息
 
-const { default: axios } = require('axios')
 
 module.exports = async (query, request) => {
   const limit = Number(query.limit) || 12
   const offset = Number(query.offset) || 0
 
-  if (!query.uin || !query.qm_keyst) {
+  if (!query.uin || (!request.cookie && !query.qm_keyst)) {
     throw new Error('auth info missing')
   }
 
   const url = `https://c6.y.qq.com/mv/fcgi-bin/fcg_get_myfav_mv.fcg?reqtype=1&support=1&cid=205361447&encuin=${query.uin}&qq=${query.uin}&rnd=${Math.random()}&_=${Date.now()}&cv=4747474&ct=24&format=json&inCharset=utf-8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=1&uin=${query.uin}&g_tk_new_20200303=495077030&g_tk=495077030&num=${offset}&pagesize=${limit}`
 
   try {
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       timeout: 10000,
       headers: {
         'Referer': 'https://y.qq.com/',

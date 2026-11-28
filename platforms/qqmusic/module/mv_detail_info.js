@@ -1,7 +1,6 @@
 
 // QQ音乐 MV 详情接口
 
-const { default: axios } = require('axios')
 
 module.exports = async (query, request) => {
   // 参数验证
@@ -28,7 +27,7 @@ module.exports = async (query, request) => {
     }
   }
 
-  const mvInfoResponse = await axios.post('https://u.y.qq.com/cgi-bin/musicu.fcg', requestData, {
+  const mvInfoResponse = await request.post('https://u.y.qq.com/cgi-bin/musicu.fcg', requestData, {
       timeout: 10000,
       headers: {
         'Content-Type': 'application/json',

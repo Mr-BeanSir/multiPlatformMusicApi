@@ -1,5 +1,4 @@
 // 数字专辑详情
-const { default: axios } = require('axios')
 
 module.exports = async (query, request) => {
   // id 参数
@@ -12,7 +11,7 @@ module.exports = async (query, request) => {
   const url = `https://c6.y.qq.com/v8/fcg-bin/fcg_v8_album_info_cp.fcg?ct=24&albumid=${albumid}&cv=4747474&ct=24&format=json&inCharset=utf-8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=1&g_tk_new_20200303=273380464&g_tk=273380464`
 
   try {
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       timeout: 10000,
       headers: {
         'Referer': 'https://y.qq.com/',

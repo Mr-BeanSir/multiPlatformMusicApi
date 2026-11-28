@@ -25,7 +25,7 @@ function genWID() {
 //   deviceName?, deviceType?, guid?, wid?,
 //   jar?: CookieJar                 // 可传入已有的 Jar，用于接住 Set-Cookie
 // }
-async function refreshQQMusicCookies(opts) {
+async function refreshQQMusicCookies(opts, cookie) {
   const {
     openid, unionid = '', uin, musicid,
     access_token, refresh_token,
@@ -101,6 +101,10 @@ async function refreshQQMusicCookies(opts) {
     body,
     responseType: 'text',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    ...(cookie && {
+      followRedirect: false,
+      hooks: { beforeRequest: [options => { options.headers.cookie = cookie; }] },
+    }),
   });
 
   if (res.statusCode !== 200) {

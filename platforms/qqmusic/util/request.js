@@ -38,7 +38,7 @@ logger.compact('info', 'QQMusic HTTP connection pool initialized (maxSockets: 50
  * @param {Object} options - 请求选项
  * @returns {Promise} 请求响应
  */
-const createRequest = (module, method, data, options = {}) => {
+const createRequest = (module, method, data, options = {}, cookie) => {
   return new Promise((resolve, reject) => {
     try {
       // 构建请求数据结构
@@ -78,7 +78,7 @@ const createRequest = (module, method, data, options = {}) => {
       const headers = { ...DEFAULT_HEADERS }
 
       // 添加Cookie（如果有登录信息）
-      if (options.uin && options.qm_keyst) {
+      if (!cookie && options.uin && options.qm_keyst) {
         headers['Cookie'] = `qm_keyst=${options.qm_keyst}; uin=${options.uin}`
       }
 
@@ -104,11 +104,11 @@ const createRequest = (module, method, data, options = {}) => {
       logger.debug('QQMusic API request', {
         requestData,
         url: url,
-        hasAuth: !!(options.uin && options.qm_keyst)
+        hasAuth: Boolean(cookie || headers.Cookie)
       })
 
       // 发送请求
-      axios(axiosConfig)
+      axios(withCookie(axiosConfig, cookie))
         .then((response) => {
           let result = JSON.parse(decryptResponse(response.data))
 
@@ -169,6 +169,27 @@ const createRequest = (module, method, data, options = {}) => {
 }
 
 
+function withCookie(config, cookie) {
+  if (!cookie) return config
+
+  return {
+    ...config,
+    headers: { ...config.headers, Cookie: cookie },
+    maxRedirects: 0
+  }
+}
+
+function createClient(cookie) {
+  const request = (module, method, data, options) =>
+    createRequest(module, method, data, options, cookie)
+
+  request.get = (url, config = {}) => axios.get(url, withCookie(config, cookie))
+  request.post = (url, data, config = {}) => axios.post(url, data, withCookie(config, cookie))
+  request.cookie = cookie
+  return request
+}
+
 module.exports = {
+  createClient,
   createRequest
 }

@@ -1,7 +1,6 @@
 // 歌手分类列表
 // QQ音乐平台实现
 
-const { default: axios } = require('axios')
 
 /**
  * QQ音乐歌手列表接口
@@ -70,7 +69,7 @@ module.exports = (query, request) => {
 
   // ========== 发送请求 ==========
 
-  return axios.get(url, {
+  return request.get(url, {
     timeout: 10000,
     headers: {
       'Referer': 'https://y.qq.com/',

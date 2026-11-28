@@ -1,6 +1,5 @@
 // QQ音乐 MV 详情接口
 
-const { default: axios } = require('axios')
 const mvUrlModule = require('./mv_url')
 
 module.exports = async (query, request) => {
@@ -44,7 +43,7 @@ module.exports = async (query, request) => {
 
   // 并行执行两个请求
   const [mvInfoResponse, mvUrlData] = await Promise.all([
-    axios.post('https://u.y.qq.com/cgi-bin/musicu.fcg', requestData, {
+    request.post('https://u.y.qq.com/cgi-bin/musicu.fcg', requestData, {
       timeout: 10000,
       headers: {
         'Content-Type': 'application/json',

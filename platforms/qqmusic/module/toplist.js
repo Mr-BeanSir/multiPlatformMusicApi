@@ -1,5 +1,4 @@
 // QQ音乐排行榜列表
-const { default: axios } = require('axios')
 const Logger = require('../../../core/Logger')
 const logger = new Logger({ component: 'qqmusic-toplist' })
 
@@ -14,7 +13,7 @@ module.exports = async (query, request) => {
     'g_tk=5381&inCharset=utf-8&outCharset=utf-8&notice=0&format=json&uin=0&needNewCode=1&platform=h5'
 
   try {
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       timeout: 10000,
       headers: {
         'Referer': 'https://y.qq.com/',

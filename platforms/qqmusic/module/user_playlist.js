@@ -6,7 +6,7 @@ module.exports = async (query, request) => {
   const uin = query.uin || 0
   const qm_keyst = query.qm_keyst || ''
 
-  if (!uin || !qm_keyst) {
+  if (!uin || (!request.cookie && !qm_keyst)) {
     throw new Error('Auth info missing')
   }
 

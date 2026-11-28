@@ -1,5 +1,4 @@
 // QQ音乐歌词获取
-const { default: axios } = require('axios')
 const getSongDetail = require('./song_detail')  
 
 /**
@@ -19,7 +18,7 @@ module.exports = async (query, request) => {
     `songmid=${songMid}&g_tk=5381&format=json&inCharset=utf8&outCharset=utf-8&nobase64=1`
 
   try {
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       timeout: 10000,
       headers: {
         'Referer': 'https://y.qq.com/',

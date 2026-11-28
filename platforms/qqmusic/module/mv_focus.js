@@ -1,7 +1,6 @@
 // QQ音乐焦点MV接口
 // 获取焦点推荐的MV列表
 
-const axios = require('axios')
 
 /**
  * QQ音乐焦点MV
@@ -23,7 +22,7 @@ module.exports = async (query, request) => {
 
   try {
     // ========== 发送请求 ==========
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         'Referer': 'https://y.qq.com/'

@@ -1,18 +1,17 @@
 // QQ音乐已收藏专辑,需要认证信息
 
-const { default: axios } = require('axios')
 
 module.exports = async (query, request) => {
   const limit = Number(query.limit) || 25
   const offset = Number(query.offset) || 0
-  if (!query.uin || !query.qm_keyst) {
+  if (!query.uin || (!request.cookie && !query.qm_keyst)) {
     throw new Error("auth info missing")
   }
 
   const url = `https://c6.y.qq.com/fav/fcgi-bin/fcg_get_profile_order_asset.fcg?_=${Date.now()}&cv=4747474&ct=20&format=json&inCharset=utf-8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=1&uin=${query.uin}&g_tk_new_20200303=273380464&g_tk=273380464&cid=205360956&userid=${query.uin}&reqtype=2&sin=${offset}&ein=${offset + limit}`
 
   try {
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       timeout: 10000,
       headers: {
         'Referer': 'https://y.qq.com/',

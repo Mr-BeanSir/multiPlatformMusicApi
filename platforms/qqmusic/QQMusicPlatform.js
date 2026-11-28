@@ -31,10 +31,12 @@ class QQMusicPlatform extends BasePlatform {
   /**
    * 创建请求函数
    */
-  createRequestFunction() {
-    return (module, method, data, options = {}) => {
-      return request.createRequest(module, method, data, options)
-    }
+  createRequestFunction(req) {
+    return request.createClient(req?.headers?.cookie)
+  }
+
+  shouldUseCache(req) {
+    return super.shouldUseCache(req) && !req.headers?.cookie
   }
 }
 

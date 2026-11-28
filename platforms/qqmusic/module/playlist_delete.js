@@ -9,7 +9,7 @@ module.exports = async (query, request) => {
     throw new Error('Playlist id is required')
   }
 
-  if (!uin || !qm_keyst) {
+  if (!uin || (!request.cookie && !qm_keyst)) {
     throw new Error('uin and qm_keyst are required')
   }
 

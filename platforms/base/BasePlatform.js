@@ -85,15 +85,9 @@ class BasePlatform {
       }
 
       // 优化: 先检查缓存,命中则直接返回,避免不必要的参数验证
-      let cachedResult = null
-      if (this.cacheEnabled) {
-        // 获取路由特定的TTL配置
-        const cacheConfigs = PlatformConfig.getCacheConfigs(this.name)
-        const routeConfig = cacheConfigs[route]
-        if (routeConfig && routeConfig.enabled !== false) {
-          cachedResult = this.cache.get(this.name, route, query)
-        }
-      }
+      const routeConfig = this.shouldUseCache(req) ? PlatformConfig.getCacheConfigs(this.name)[route] : undefined
+      const useCache = routeConfig && routeConfig.enabled !== false
+      const cachedResult = useCache ? this.cache.get(this.name, route, query) : null
 
       // 缓存命中,直接返回(跳过参数验证,节省1-3ms)
       if (cachedResult) {
@@ -138,13 +132,9 @@ class BasePlatform {
       })
 
       // 缓存结果
-      if (this.cacheEnabled) {
-        const cacheConfigs = PlatformConfig.getCacheConfigs(this.name)
-        const routeConfig = cacheConfigs[route]
-        if (routeConfig && routeConfig.enabled !== false) {
-          const ttl = this._resolveTTL(routeConfig)
-          this.cache.set(this.name, route, query, result, ttl)
-        }
+      if (useCache) {
+        const ttl = this._resolveTTL(routeConfig)
+        this.cache.set(this.name, route, query, result, ttl)
       }
 
       return Result.success(result)
@@ -171,6 +161,10 @@ class BasePlatform {
     }
   }
 
+
+  shouldUseCache(req) {
+    return this.cacheEnabled
+  }
 
   /**
    * 解析TTL配置，支持分钟和毫秒两种单位

@@ -1,7 +1,7 @@
 const { refreshQQMusicCookies } = require('../util/qm_refresh_key')
 
 module.exports = async (query, request) => {
-  const result = await refreshQQMusicCookies(query)
+  const result = await refreshQQMusicCookies(query, request?.cookie)
   if ( !result.ok ) {
     throw new Error('刷新 QQ 音乐登录状态失败')
   }

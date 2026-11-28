@@ -7,7 +7,7 @@ module.exports = (query, request) => {
     "Size": 100
   }
 
-  if ( !query.uin || !query.qm_keyst) {
+  if (!query.uin || (!request.cookie && !query.qm_keyst)) {
     throw new Error('Auth is required')
   }
 

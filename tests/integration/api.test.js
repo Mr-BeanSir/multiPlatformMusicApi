@@ -4,6 +4,7 @@
  */
 const request = require('supertest')
 const { default: axios } = require('axios')
+const got = require('got')
 const { MultiPlatformServer } = require('../../server')
 const platformFactory = require('../../platforms/PlatformFactory')
 
@@ -48,8 +49,8 @@ describe('API Integration Tests', () => {
   })
 
   describe('搜索接口', () => {
-    test('GET /search 应该转发 QQ 音乐登录 Cookie 并区分上游失败和空结果', async () => {
-      const loginCookie = 'uin=123456; qm_keyst=test-key'
+    test('GET /search 应该原样转发 QQ 音乐 Cookie 并区分上游失败和空结果', async () => {
+      const loginCookie = 'refresh_token=test%2Brefresh; uin=123456; qm_keyst=test-key; custom=; custom=second'
       const upstream = jest.spyOn(axios, 'get').mockImplementation(async (_url, { headers, params }) => {
         const { query } = JSON.parse(params.data).req_1.param
         const loggedIn = headers.Cookie === loginCookie
@@ -73,7 +74,7 @@ describe('API Integration Tests', () => {
       expect(anonymous.body.message).toContain('2001')
 
       const authenticated = await search('周杰伦')
-        .set('Cookie', `${loginCookie}; refresh_token=test-refresh`)
+        .set('Cookie', loginCookie)
         .expect(200)
       expect(authenticated.body.result.songCount).toBe(1)
       expect(authenticated.body.result.songs[0].name).toBe('晴天')
@@ -85,6 +86,36 @@ describe('API Integration Tests', () => {
       await search('周杰伦', '/cloudsearch').set('Cookie', loginCookie).expect(200)
       await search('周杰伦', '/cloudsearch').expect(500)
       expect(upstream).toHaveBeenCalledTimes(6)
+    })
+
+    test('QQ 音乐缓存路由应该将各次请求的 Cookie 原样传给上游', async () => {
+      const cookies = ['session=first; extra=%2B', 'session=second; extra=']
+      const upstream = jest.spyOn(axios, 'get').mockResolvedValue({ data: { data: {} } })
+      const suggest = () => request(app).get('/search/suggest')
+        .query({ platform: 'qqmusic', keywords: '测试 Cookie 转发' })
+
+      await suggest().expect(200)
+      await Promise.all(cookies.map(cookie => suggest().set('Cookie', cookie).expect(200)))
+
+      const forwarded = upstream.mock.calls.map(([, options]) => options.headers.Cookie)
+      expect(forwarded).toHaveLength(3)
+      expect(forwarded).toEqual(expect.arrayContaining([undefined, ...cookies]))
+    })
+
+    test('QQ 音乐加密请求应该原样携带 Cookie', async () => {
+      const cookie = 'extra=%2B; session=raw-session; refresh_key='
+      const upstream = jest.fn().mockRejectedValue(new Error('fixture upstream error'))
+      jest.replaceProperty(axios.defaults, 'adapter', upstream)
+
+      await request(app).get('/search/hot/detail')
+        .query({ platform: 'qqmusic' })
+        .set('Cookie', cookie)
+        .expect(500)
+
+      expect(upstream).toHaveBeenCalledTimes(1)
+      const [config] = upstream.mock.calls[0]
+      expect(config.method).toBe('post')
+      expect(config.headers.get('Cookie')).toBe(cookie)
     })
 
     test('GET /search 应该返回搜索结果（网易云）', async () => {
@@ -172,6 +203,34 @@ describe('API Integration Tests', () => {
   })
 
   describe('Cookie处理', () => {
+    test('QQ 音乐续期应该原样转发 Cookie', async () => {
+      const cookie = 'refresh_key=; session=raw%2Bsession'
+      const post = jest.fn(async (_url, { hooks }) => {
+        const options = { headers: { cookie: 'jar-cookie=stale' } }
+        await hooks.beforeRequest[0](options)
+        expect(options.headers.cookie).toBe(cookie)
+        return {
+          statusCode: 200,
+          body: JSON.stringify({ code: 0, QQRefreshKey: { code: 0, data: {} } })
+        }
+      })
+      jest.spyOn(got, 'extend').mockReturnValue({ post })
+
+      await request(app).post('/login/refresh')
+        .send({
+          platform: 'qqmusic',
+          openid: 'test-openid',
+          musicid: '123456',
+          access_token: 'test-access',
+          refresh_token: 'test-refresh',
+          musickey: 'test-key'
+        })
+        .set('Cookie', cookie)
+        .expect(200)
+
+      expect(post).toHaveBeenCalledTimes(1)
+    })
+
     test('Cookie中的认证参数应该被识别', async () => {
       const response = await request(app)
         .get('/search')

@@ -1,5 +1,4 @@
 const { zzcSign } = require('../util/crypto')
-const { default: axios } = require('axios')
 const { getQualityMap,getQQConf } = require('../config')
 const getSongDetail = require('./song_detail')
 
@@ -70,7 +69,7 @@ module.exports = async (query, request) => {
   }
 
   try {
-    const response = await axios.post(url, jsonData, {
+    const response = await request.post(url, jsonData, {
       timeout: 10000,
       headers
     })

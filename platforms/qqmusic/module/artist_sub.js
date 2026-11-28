@@ -2,7 +2,7 @@
 
 module.exports = (query, request) => {
   const type = query.t == 1 ? 0 : 1
-  if(!query.uin || !query.qm_keyst){
+  if (!query.uin || (!request.cookie && !query.qm_keyst)) {
     throw new Error("need uin and qm_keyst")
   } else if(!query.id){
     throw new Error("need id")

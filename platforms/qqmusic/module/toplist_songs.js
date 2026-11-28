@@ -1,5 +1,4 @@
 // QQ音乐排行榜详情
-const { default: axios } = require('axios')
 
 /**
  * 获取排行榜详情（歌曲列表）
@@ -34,7 +33,7 @@ module.exports = async (query, request) => {
     const url = 'https://u.y.qq.com/cgi-bin/musicu.fcg?' +
       `format=json&inCharset=utf8&outCharset=utf-8&platform=yqq.json&needNewCode=0&data=${encodeURIComponent(JSON.stringify(requestData))}`
 
-    const response = await axios.get(url, {
+    const response = await request.get(url, {
       timeout: 15000,
       headers: {
         'Referer': 'https://y.qq.com/',
